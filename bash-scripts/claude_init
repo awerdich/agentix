@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# Container entrypoint: prepare Claude Code, then run the container command.
+#
+# Claude Code authenticates with CLAUDE_CODE_OAUTH_TOKEN from the environment
+# (passed in from .env by docker compose). Interactive sessions would still
+# show the first-run onboarding/login wizard, so mark onboarding as completed
+# in $HOME/.claude.json. This must happen at runtime because $HOME (/app) is
+# a bind mount that does not exist at image build time.
+
+if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+    python3 - <<'EOF' || echo "claude_init: could not update ~/.claude.json" >&2
+import json, os
+
+path = os.path.join(os.path.expanduser("~"), ".claude.json")
+try:
+    with open(path) as f:
+        config = json.load(f)
+except FileNotFoundError:
+    config = {}
+
+if not config.get("hasCompletedOnboarding"):
+    config["hasCompletedOnboarding"] = True
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(config, f, indent=2)
+EOF
+else
+    echo "claude_init: CLAUDE_CODE_OAUTH_TOKEN is not set; run 'claude' and log in manually." >&2
+fi
+
+exec "$@"
