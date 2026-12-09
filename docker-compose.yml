@@ -1,30 +1,4 @@
 services:
-  ollama:
-    image: docker.io/ollama/ollama:latest
-    container_name: ollama
-    restart: unless-stopped
-    deploy:
-      resources:
-        reservations:
-          devices:
-          - driver: nvidia
-            count: 1
-            capabilities: [gpu]
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
-      - OLLAMA_KEEP_ALIVE=24h
-      - OLLAMA_HOST=0.0.0.0
-      - OLLAMA_DEBUG=1
-    volumes:
-      - ollama_data:/root/.ollama   
-    networks:
-      ollama_network:
-        aliases:
-          - ollama
-    ports:
-      - '11434:11434'
-
   app:
     image: agentix:0.0.1
     container_name: agentix
@@ -45,10 +19,3 @@ services:
     volumes:
       - .:/app
       - ${DATA_DIR:-./data}:/app/data
-
-volumes:
-  ollama_data:
-    external: false
-networks:
-  ollama_network:
-    driver: bridge
